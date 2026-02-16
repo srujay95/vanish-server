@@ -3,39 +3,61 @@ const http = require("http");
 const { Server } = require("socket.io");
 
 const app = express();
+
 const server = http.createServer(app);
 
 const io = new Server(server, {
-  cors: { origin: "*" }
+    cors: {
+        origin: "*"
+    }
 });
 
-let users = {};
+const users = {};
 
-io.on("connection", socket => {
+io.on("connection", (socket) => {
 
-  socket.on("register", id => {
-    users[id] = socket;
-    console.log("User registered:", id);
-  });
+    console.log("Device connected");
 
-  socket.on("message", data => {
-    const target = users[data.to];
-    if (target) {
-      target.emit("message", data.message);
-    }
-  });
+    socket.on("register", (deviceId) => {
 
-  socket.on("disconnect", () => {
-    for (let id in users) {
-      if (users[id] === socket) {
-        delete users[id];
-      }
-    }
-  });
+        users[deviceId] = socket;
 
+        console.log("Registered:", deviceId);
+    });
+
+    socket.on("message", (data) => {
+
+        const to = data.to;
+        const message = data.message;
+
+        console.log("Message:", message, "To:", to);
+
+        if (users[to]) {
+
+            users[to].emit("message", {
+                message: message
+            });
+        }
+    });
+
+    socket.on("disconnect", () => {
+
+        console.log("Device disconnected");
+
+        for (let id in users) {
+
+            if (users[id] === socket) {
+
+                delete users[id];
+                break;
+            }
+        }
+    });
 });
 
 server.listen(3000, () => {
-  console.log("Server running on port 3000");
+
+    console.log("Server running on port 3000");
 });
+
 
